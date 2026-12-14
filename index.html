@@ -127,7 +127,7 @@ input,select{box-sizing:border-box}
 </div>
 
 <div class="card"><h2>Nach Kategorie</h2><div id="cats"></div></div>
-<div class="card"><h2>Historie</h2><div class="seg" id="hSeg" style="margin-bottom:6px"><button id="hsE" class="on">Einträge</button><button id="hsA">Bestand</button></div><div id="hist"></div></div>
+<div class="card"><h2>Historie</h2><div class="seg" id="hSeg" style="margin-bottom:6px"><button id="hsE" class="on">Einträge</button><button id="hsT">Umbuchungen</button><button id="hsA">Bestand</button></div><div id="hist"></div></div>
 <div class="card"><h2>Sicherung</h2>
 <div class="k" style="margin-bottom:8px">Kopiere deine Daten als Text und bewahre sie z. B. in einer Notiz auf. Damit kannst du sie später oder in einer anderen App wiederherstellen.</div>
 <button id="bkCopy" style="width:100%">Daten kopieren</button>
@@ -367,11 +367,12 @@ var histTab="e",histMax=30,swOpen=null,swS=null,swBlock=0,mCtx=null;
 function dlabel(d){if(d===today)return"Heute";if(d===addDays(today,-1))return"Gestern";return new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})}
 function renderHist(){
   swOpen=null;
-  $("hsE").className=histTab==="e"?"on":"";$("hsA").className=histTab==="a"?"on":"";
-  var items=histTab==="a"?S.adj.map(function(a){return{k:"a",id:a.id,date:a.date,o:a}}):S.entries.map(function(e){return{k:"e",id:e.id,date:e.date,o:e}}).concat(S.tr.map(function(t){return{k:"t",id:t.id,date:t.date,o:t}}));
+  $("hsE").className=histTab==="e"?"on":"";$("hsA").className=histTab==="a"?"on":"";$("hsT").className=histTab==="t"?"on":"";
+  var tI=function(){return S.tr.map(function(t){return{k:"t",id:t.id,date:t.date,o:t}})};
+  var items=histTab==="a"?S.adj.map(function(a){return{k:"a",id:a.id,date:a.date,o:a}}):histTab==="t"?tI():S.entries.map(function(e){return{k:"e",id:e.id,date:e.date,o:e}});
   items.sort(function(a,b){return b.date<a.date?-1:(b.date>a.date?1:b.id-a.id)});
   var el=$("hist");
-  if(!items.length){el.innerHTML='<div class="empty">'+(histTab==="a"?"Noch keine Bestandsaktualisierung. Sie erscheint hier, sobald du unter Bestand &amp; Konten aktualisierst.":"Noch keine Einträge. Sobald du etwas einträgst, siehst du hier den ganzen Verlauf.")+'</div>';return}
+  if(!items.length){el.innerHTML='<div class="empty">'+(histTab==="a"?"Noch keine Bestandsaktualisierung. Sie erscheint hier, sobald du unter Bestand &amp; Konten aktualisierst.":histTab==="t"?"Noch keine Umbuchungen. Sie erscheinen hier, sobald du unter Umbuchen etwas verschiebst.":"Noch keine Einträge. Sobald du etwas einträgst, siehst du hier den ganzen Verlauf.")+'</div>';return}
   var h="",last="";
   items.slice(0,histMax).forEach(function(it){
     if(it.date!==last){last=it.date;h+='<div class="k" style="margin:12px 0 2px">'+dlabel(it.date)+'</div>'}
@@ -435,6 +436,7 @@ function openEdit(k,id){
   $("modal").className="on";
 }
 $("hsE").onclick=function(){histTab="e";histMax=30;renderHist()};
+$("hsT").onclick=function(){histTab="t";histMax=30;renderHist()};
 $("hsA").onclick=function(){histTab="a";histMax=30;renderHist()};
 $("modal").onclick=function(e){if(e.target===this)closeM()};
 var histEl=$("hist");
