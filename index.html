@@ -130,7 +130,7 @@ input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px 
 </div>
 <div class="card">
   <h2>Neuer Eintrag</h2>
-  <div class="seg"><button id="tOut" class="on">Ausgabe</button><button id="tIn">Einnahme</button></div>
+  <div class="seg"><button id="tOut">Ausgabe</button><button id="tIn" class="on">Einnahme</button></div>
   <select id="acc"></select>
   <select id="cat"></select>
   <div class="row">
@@ -214,7 +214,7 @@ function monthLabel(m){var p=m.split("-");return new Date(p[0],p[1]-1,1).toLocal
 var today=iso(new Date());
 var cur=today.slice(0,7);
 var wk=mondayOf(today);
-var type="out";
+var type="in";
 var view="week";
 
 function donut(title,list,es){
