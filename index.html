@@ -124,6 +124,13 @@ input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px 
 
 <div class="card"><h2>Nach Kategorie</h2><div id="cats"></div></div>
 <div class="card"><h2>Historie</h2><div id="hist"></div></div>
+<div class="card"><h2>Sicherung</h2>
+<div class="k" style="margin-bottom:8px">Kopiere deine Daten als Text und bewahre sie z. B. in einer Notiz auf. Damit kannst du sie später oder in einer anderen App wiederherstellen.</div>
+<button id="bkCopy" style="width:100%">Daten kopieren</button>
+<textarea id="bkText" rows="4" placeholder="Hier erscheint der Text deiner Daten. Zum Wiederherstellen fügst du ihn hier ein." style="width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:14px/1.35 inherit;font-family:inherit;resize:vertical"></textarea>
+<button class="ghost" id="bkRestore" style="width:100%;margin-top:8px">Daten einlesen</button>
+<div class="k" id="bkMsg" style="margin-top:8px;min-height:18px"></div>
+</div>
 </div>
 <div id="tabB">
 <h1 style="font-size:34px;line-height:1.15;margin:10px 0 14px;letter-spacing:-.5px">Bilanz</h1>
@@ -166,13 +173,6 @@ input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px 
 <div class="k">Girokonto</div><input id="a_giro" inputmode="decimal" placeholder="0">
 <div class="k">Tagesgeldkonto</div><input id="a_tages" inputmode="decimal" placeholder="0">
 </div></div>
-<div class="card"><h2>Sicherung</h2>
-<div class="k" style="margin-bottom:8px">Kopiere deine Daten als Text und bewahre sie z. B. in einer Notiz auf. Damit kannst du sie später oder in einer anderen App wiederherstellen.</div>
-<button id="bkCopy" style="width:100%">Daten kopieren</button>
-<textarea id="bkText" rows="4" placeholder="Hier erscheint der Text deiner Daten. Zum Wiederherstellen fügst du ihn hier ein." style="width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:14px/1.35 inherit;font-family:inherit;resize:vertical"></textarea>
-<button class="ghost" id="bkRestore" style="width:100%;margin-top:8px">Daten einlesen</button>
-<div class="k" id="bkMsg" style="margin-top:8px;min-height:18px"></div>
-</div>
 </div>
 <div id="tabC" style="display:none">
 <div class="card">
