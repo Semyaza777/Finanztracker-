@@ -169,13 +169,15 @@ input,select{box-sizing:border-box}
 </div>
 <div class="card"><button class="ghost" id="bhd" style="width:100%;text-align:left">Bestand &amp; Konten ▾</button>
 <div id="bbody" style="display:none;margin-top:12px">
-<h2>Anfangsbestand</h2>
-<div class="k">Stand am</div><input id="accDate" type="date">
+<h2>Aktueller Stand</h2>
+<div class="k" style="margin-bottom:10px">Trage ein, wie viel du auf jedem Konto wirklich hast, und tippe auf Aktualisieren. Die App rechnet ab dann damit weiter.</div>
+<div class="k">Startdatum der Aufzeichnung</div><input id="accDate" type="date">
 <div class="k">Bargeld Umlauf</div><input id="a_umlauf" inputmode="decimal" placeholder="0">
 <div class="k">Bargeld zurückgelegt: Briefumschlag</div><input id="a_umschlag" inputmode="decimal" placeholder="0">
 <div class="k">Bargeld zurückgelegt: Portemonnaie</div><input id="a_portemonnaie" inputmode="decimal" placeholder="0">
 <div class="k">Girokonto</div><input id="a_giro" inputmode="decimal" placeholder="0">
 <div class="k">Tagesgeldkonto</div><input id="a_tages" inputmode="decimal" placeholder="0">
+<button id="accUpd" style="width:100%;margin-top:4px">Aktualisieren</button>
 </div></div>
 </div>
 <div id="tabC" style="display:none">
@@ -271,6 +273,7 @@ function render(){
   S.entries.forEach(function(e){bal[e.acc]+=ISINC[e.cat]?e.amt:-e.amt});
   S.tr.forEach(function(t){bal[t.from]-=t.amt;bal[t.to]+=t.amt});
   var tot=0;ACC.forEach(function(a){tot+=bal[a[0]]});
+  curBal=bal;ACC.forEach(function(a){var el=$("a_"+a[0]);if(el&&document.activeElement!==el)el.value=String(Math.round(bal[a[0]]*100)/100).replace(".",",")});
   var av=bal.umlauf+bal.giro,sv=bal.umschlag+bal.portemonnaie+bal.tages;
   $("hTot").textContent=eur(tot);
   var COLS={umlauf:"#5b8def",zr:"#4fb286",giro:"#f2a541",tages:"#a77bdb"};
@@ -317,7 +320,7 @@ function history(){
   }
   return out;
 }
-var chSel=-1,chG=null;
+var chSel=-1,chG=null,curBal={};
 function ticks(mn,mx,n){var raw=(mx-mn)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,step=(f<1.5?1:f<3?2:f<7?5:10)*mag,t=[];for(var v=Math.ceil(mn/step-1e-9)*step;v<=mx+1e-9;v+=step)t.push(Math.round(v*100)/100);return t}
 function yl(v){return v.toLocaleString("de-DE",{maximumFractionDigits:0})+" €"}
 function drawChart(){
@@ -440,7 +443,6 @@ $("bkCopy").onclick=function(){
   $("bkText").select();bkSay("Bitte den Text im Feld von Hand kopieren (markieren und Kopieren).");
 };
 function refreshAll(){
-  ACC.forEach(function(a){$("a_"+a[0]).value=S.acc[a[0]]||""});
   $("accDate").value=S.accDate||"";$("sparIn").value=S.spar||"";
   histMax=30;chSel=-1;cur=today.slice(0,7);wk=mondayOf(today);
   render();
@@ -480,7 +482,13 @@ function num(v){var n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n
 var opts=ACC.map(function(a){return'<option value="'+a[0]+'">'+a[1]+'</option>'}).join("");
 ["acc","trFrom","trTo"].forEach(function(id){$(id).innerHTML=opts});
 $("acc").value="giro";$("trFrom").value="giro";$("trTo").value="umlauf";$("trDate").value=today;
-ACC.forEach(function(a){var el=$("a_"+a[0]);el.value=S.acc[a[0]]||"";el.oninput=function(){S.acc[a[0]]=num(this.value);if(!S.accDate){S.accDate=today;$("accDate").value=today}save();render()}});
+$("accUpd").onclick=function(){
+  var ch=[];
+  ACC.forEach(function(a){var k=a[0],raw=$("a_"+k).value.trim();if(raw==="")return;var v=num(raw),d=Math.round((v-(curBal[k]||0))*100)/100;
+    if(d!==0){S.acc[k]=Math.round(((S.acc[k]||0)+d)*100)/100;ch.push((ANAME[k].replace("Zurückgelegt: ",""))+" "+(d>0?"+":"")+String(d).replace(".",",")+" €")}});
+  if(!ch.length){toast("Keine Änderung, alle Konten stimmen schon");return}
+  if(!S.accDate){S.accDate=today;$("accDate").value=today}
+  save();render();toast("Aktualisiert: "+ch.join(", "))};
 var so=[["tot","Alles, was ich habe"],["av","Verfügbar (Umlauf + Giro)"],["zr","Bargeld zurückgelegt (gesamt)"]].concat(ACC);
 $("chSerSel").innerHTML=so.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join("");
 $("chSerSel").onchange=function(){chSer=this.value;chSel=-1;drawChart()};
