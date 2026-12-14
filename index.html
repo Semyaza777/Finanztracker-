@@ -502,7 +502,7 @@ $("wnext").onclick=function(){if(view==="week"){wk=addDays(wk,7);render()}else{s
 function num(v){var n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n}
 var opts=ACC.map(function(a){return'<option value="'+a[0]+'">'+a[1]+'</option>'}).join("");
 ["acc","trFrom","trTo"].forEach(function(id){$(id).innerHTML=opts});
-$("acc").value="giro";$("trFrom").value="giro";$("trTo").value="umlauf";$("trDate").value=today;
+$("acc").value="umlauf";$("trFrom").value="giro";$("trTo").value="umlauf";$("trDate").value=today;
 $("accUpd").onclick=function(){
   var n=0,ch=[],base=Date.now();
   ACC.forEach(function(a){var k=a[0],raw=$("a_"+k).value.trim();if(raw==="")return;var v=parseFloat(raw.replace(",","."));if(isNaN(v))return;
