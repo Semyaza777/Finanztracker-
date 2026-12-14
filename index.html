@@ -36,6 +36,10 @@ button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 .v{font-size:20px;font-weight:650}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin-bottom:8px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left;min-height:44px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input,select{box-sizing:border-box}
+.err{border-color:#ff453a!important;background:rgba(255,69,58,.18)!important;box-shadow:0 0 0 2px rgba(255,69,58,.45);transition:all .2s}
 .row{display:flex;gap:8px}
 .row>*{flex:1;min-width:0}
 .seg{display:flex;gap:6px;margin-bottom:8px}
@@ -400,7 +404,7 @@ function openEdit(k,id){
   if(k==="e"){fillM(o.cat);$("m_out").onclick=function(){mCtx.type="out";fillM()};$("m_in").onclick=function(){mCtx.type="in";fillM()}}
   $("m_save").onclick=function(){
     var v=num($("m_amt").value),d=$("m_date").value;
-    if(v<=0||!d){$("m_amt").focus();return}
+    var bad=[];if(!(v>0))bad.push("m_amt");if(!d)bad.push("m_date");if(bad.length){flash(bad);return}
     if(k==="e"){o.acc=$("m_acc").value;o.cat=$("m_cat").value}
     else{if($("m_from").value===$("m_to").value)return;o.from=$("m_from").value;o.to=$("m_to").value}
     o.amt=v;o.date=d;o.note=$("m_note").value.trim();
@@ -492,7 +496,7 @@ $("chart").onclick=function(ev){
 $("accDate").value=S.accDate||"";
 $("accDate").onchange=function(){S.accDate=this.value||null;save();render()};
 $("bhd").onclick=function(){var b=$("bbody");var o=b.style.display==="none";b.style.display=o?"":"none";this.textContent="Bestand & Konten "+(o?"▴":"▾")};
-$("trAdd").onclick=function(){var v=num($("trAmt").value);if(v<=0||$("trFrom").value===$("trTo").value||!$("trDate").value){$("trAmt").focus();return}S.tr.push({id:Date.now(),date:$("trDate").value,from:$("trFrom").value,to:$("trTo").value,amt:v,note:$("trNote").value.trim()});$("trAmt").value="";$("trNote").value="";save();render();toast("Umgebucht: "+descT(S.tr[S.tr.length-1]))};
+$("trAdd").onclick=function(){var v=num($("trAmt").value);var bad=[];if(!(v>0))bad.push("trAmt");if(!$("trDate").value)bad.push("trDate");if($("trFrom").value===$("trTo").value)bad.push("trFrom","trTo");if(bad.length){flash(bad);return}S.tr.push({id:Date.now(),date:$("trDate").value,from:$("trFrom").value,to:$("trTo").value,amt:v,note:$("trNote").value.trim()});$("trAmt").value="";$("trNote").value="";save();render();toast("Umgebucht: "+descT(S.tr[S.tr.length-1]))};
 $("trList").onclick=function(ev){var b=ev.target.closest("button");if(!b)return;var id=+b.dataset.id;delItem("t",id)};
 var TABS=["A","B","C"],curTab="B",pg=null,pgBusy=false;
 function tab(t,dir,noAnim){var prev=curTab;curTab=t;
@@ -548,9 +552,13 @@ $("vW").onclick=function(){if(view==="week")return;view="week";wk=mondayOf(cur==
 $("vM").onclick=function(){if(view==="month")return;view="month";cur=addDays(wk,3).slice(0,7);render()};
 $("sl").onscroll=function(){var i=Math.round(this.scrollLeft/this.clientWidth);$("dot0").className=i===0?"on":"";$("dot1").className=i===1?"on":""};
 $("sparIn").oninput=function(){var v=parseFloat(this.value.replace(",","."));S.spar=isNaN(v)?0:v;save();render()};
+var errT={};
+function flash(ids){ids.forEach(function(id){var el=$(id);if(!el)return;el.classList.add("err");clearTimeout(errT[id]);errT[id]=setTimeout(function(){el.classList.remove("err")},5000);
+  var clr=function(){el.classList.remove("err");clearTimeout(errT[id]);el.removeEventListener("input",clr)};el.addEventListener("input",clr)});
+  if(ids.length)toast("Bitte die rot markierten Felder ausfüllen")}
 $("add").onclick=function(){
   var v=parseFloat($("amt").value.replace(",","."));
-  if(isNaN(v)||v<=0||!$("date").value){$("amt").focus();return}
+  var bad=[];if(isNaN(v)||v<=0)bad.push("amt");if(!$("date").value)bad.push("date");if(bad.length){flash(bad);return}
   var ne={id:Date.now(),date:$("date").value,cat:$("cat").value,acc:$("acc").value,amt:v,note:$("note").value.trim()};S.entries.push(ne);toast("Eingetragen: "+descE(ne));
   $("amt").value="";$("note").value="";
   cur=$("date").value.slice(0,7);wk=mondayOf($("date").value);save();render();
