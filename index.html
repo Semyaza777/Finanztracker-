@@ -127,7 +127,7 @@ input,select{box-sizing:border-box}
 </div>
 
 <div class="card"><h2>Nach Kategorie</h2><div id="cats"></div></div>
-<div class="card"><h2>Historie</h2><div id="hist"></div></div>
+<div class="card"><h2>Historie</h2><div class="seg" id="hSeg" style="margin-bottom:6px"><button id="hsE" class="on">Einträge</button><button id="hsA">Bestand</button></div><div id="hist"></div></div>
 <div class="card"><h2>Sicherung</h2>
 <div class="k" style="margin-bottom:8px">Kopiere deine Daten als Text und bewahre sie z. B. in einer Notiz auf. Damit kannst du sie später oder in einer anderen App wiederherstellen.</div>
 <button id="bkCopy" style="width:100%">Daten kopieren</button>
@@ -206,7 +206,7 @@ var ACC=[["umlauf","Bargeld Umlauf"],["umschlag","Zurückgelegt: Briefumschlag"]
 var ANAME={};ACC.forEach(function(a){ANAME[a[0]]=a[1]});
 function normalizeS(o){
   if(!o||typeof o!=="object")o={};
-  o.entries=Array.isArray(o.entries)?o.entries:[];o.tr=Array.isArray(o.tr)?o.tr:[];o.spar=Number(o.spar)||0;
+  o.entries=Array.isArray(o.entries)?o.entries:[];o.adj=Array.isArray(o.adj)?o.adj.filter(function(a){return a&&typeof a.amt==="number"&&ANAME[a.acc]&&typeof a.date==="string"}):[];o.tr=Array.isArray(o.tr)?o.tr:[];o.spar=Number(o.spar)||0;
   o.entries.forEach(function(e){if(e.cat==="einnahmen")e.cat="sonstige";if(e.acc==="zurueck")e.acc="umschlag";if(!e.acc)e.acc="giro"});
   o.tr.forEach(function(t){if(t.from==="zurueck")t.from="umschlag";if(t.to==="zurueck")t.to="umschlag"});
   o.acc=o.acc||(o.start?{umlauf:o.start.cash||0,zurueck:o.start.save||0,giro:o.start.card||0,tages:0}:{});
@@ -272,8 +272,9 @@ function render(){
   var bal={};ACC.forEach(function(a){bal[a[0]]=S.acc[a[0]]||0});
   S.entries.forEach(function(e){bal[e.acc]+=ISINC[e.cat]?e.amt:-e.amt});
   S.tr.forEach(function(t){bal[t.from]-=t.amt;bal[t.to]+=t.amt});
+  S.adj.forEach(function(a){bal[a.acc]+=a.amt});
   var tot=0;ACC.forEach(function(a){tot+=bal[a[0]]});
-  curBal=bal;ACC.forEach(function(a){var el=$("a_"+a[0]);if(el&&document.activeElement!==el)el.value=String(Math.round(bal[a[0]]*100)/100).replace(".",",")});
+  curBal=bal;ACC.forEach(function(a){var el=$("a_"+a[0]);if(el)el.placeholder="aktuell "+eur(bal[a[0]])});
   var av=bal.umlauf+bal.giro,sv=bal.umschlag+bal.portemonnaie+bal.tages;
   $("hTot").textContent=eur(tot);
   var COLS={umlauf:"#5b8def",zr:"#4fb286",giro:"#f2a541",tages:"#a77bdb"};
@@ -302,12 +303,12 @@ function render(){
 var zrOpen=false;
 var chSer="tot",chRange=0,chPts=[];
 function history(){
-  var ds=S.entries.map(function(e){return e.date}).concat(S.tr.map(function(t){return t.date}));
+  var ds=S.entries.map(function(e){return e.date}).concat(S.tr.map(function(t){return t.date}),S.adj.map(function(a){return a.date}));
   var anyAcc=ACC.some(function(x){return (S.acc[x[0]]||0)!==0});
   if(anyAcc||S.accDate)ds.push(S.accDate||today);
   if(!ds.length)return[];
   ds.sort();var a=ds[0],z=ds[ds.length-1];if(z<today)z=today;
-  var byE={},byT={};
+  var byE={},byT={},byA={};S.adj.forEach(function(a){(byA[a.date]=byA[a.date]||[]).push(a)});
   S.entries.forEach(function(e){(byE[e.date]=byE[e.date]||[]).push(e)});
   S.tr.forEach(function(t){(byT[t.date]=byT[t.date]||[]).push(t)});
   var b={};ACC.forEach(function(x){b[x[0]]=S.acc[x[0]]||0});
@@ -316,6 +317,7 @@ function history(){
   while(d<=z&&g++<5000){
     (byE[d]||[]).forEach(function(e){b[e.acc]+=ISINC[e.cat]?e.amt:-e.amt});
     (byT[d]||[]).forEach(function(t){b[t.from]-=t.amt;b[t.to]+=t.amt});
+    (byA[d]||[]).forEach(function(a){b[a.acc]+=a.amt});
     out.push(pt(d));d=addDays(d,1);
   }
   return out;
@@ -361,19 +363,21 @@ function drawChart(){
   el.innerHTML=s;
   $("chTip").innerHTML='<b style="color:var(--tx);font-size:16px">'+eur(pts[sel][chSer])+'</b> &nbsp;am '+dm(pts[sel].d)+pts[sel].d.slice(0,4);
 }
-var histMax=30,swOpen=null,swS=null,swBlock=0,mCtx=null;
+var histTab="e",histMax=30,swOpen=null,swS=null,swBlock=0,mCtx=null;
 function dlabel(d){if(d===today)return"Heute";if(d===addDays(today,-1))return"Gestern";return new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})}
 function renderHist(){
   swOpen=null;
-  var items=S.entries.map(function(e){return{k:"e",id:e.id,date:e.date,o:e}}).concat(S.tr.map(function(t){return{k:"t",id:t.id,date:t.date,o:t}}));
+  $("hsE").className=histTab==="e"?"on":"";$("hsA").className=histTab==="a"?"on":"";
+  var items=histTab==="a"?S.adj.map(function(a){return{k:"a",id:a.id,date:a.date,o:a}}):S.entries.map(function(e){return{k:"e",id:e.id,date:e.date,o:e}}).concat(S.tr.map(function(t){return{k:"t",id:t.id,date:t.date,o:t}}));
   items.sort(function(a,b){return b.date<a.date?-1:(b.date>a.date?1:b.id-a.id)});
   var el=$("hist");
-  if(!items.length){el.innerHTML='<div class="empty">Noch keine Einträge. Sobald du etwas einträgst, siehst du hier den ganzen Verlauf.</div>';return}
+  if(!items.length){el.innerHTML='<div class="empty">'+(histTab==="a"?"Noch keine Bestandsaktualisierung. Sie erscheint hier, sobald du unter Bestand &amp; Konten aktualisierst.":"Noch keine Einträge. Sobald du etwas einträgst, siehst du hier den ganzen Verlauf.")+'</div>';return}
   var h="",last="";
   items.slice(0,histMax).forEach(function(it){
     if(it.date!==last){last=it.date;h+='<div class="k" style="margin:12px 0 2px">'+dlabel(it.date)+'</div>'}
     var o=it.o,main,sub,amt;
     if(it.k==="e"){var inn=ISINC[o.cat];main=NAME[o.cat];sub=ANAME[o.acc]+(o.note?" · "+esc(o.note):"");amt='<b class="'+(inn?"ok":"")+'">'+(inn?"+":"−")+eur(o.amt)+'</b>'}
+    else if(it.k==="a"){main="Bestand aktualisiert";sub=ANAME[o.acc]+(o.note?" · "+esc(o.note):"");amt='<b class="'+(o.amt>0?"ok":"")+'">'+(o.amt>0?"+":"−")+eur(Math.abs(o.amt))+'</b>'}
     else{main="Umbuchung";sub=ANAME[o.from]+" → "+ANAME[o.to]+(o.note?" · "+esc(o.note):"");amt='<b>'+eur(o.amt)+'</b>'}
     h+='<div class="sw" data-k="'+it.k+'" data-id="'+it.id+'"><div class="swd">Löschen</div><div class="swi"><div class="m">'+main+'<small>'+sub+'</small></div>'+amt+'</div></div>';
   });
@@ -385,7 +389,9 @@ function closeSw(){if(swOpen){setX(swOpen,0,1);swOpen=null}}
 function toast(msg){var t=$("toast");t.textContent=msg;t.className="on";clearTimeout(toast.t);toast.t=setTimeout(function(){t.className=""},3500)}
 function descE(e){return NAME[e.cat]+" "+(ISINC[e.cat]?"+":"−")+eur(e.amt)+" ("+ANAME[e.acc]+", "+dm(e.date)+")"}
 function descT(t){return eur(t.amt)+" von "+ANAME[t.from]+" nach "+ANAME[t.to]}
-function delItem(k,id){var o=(k==="e"?S.entries:S.tr).filter(function(x){return x.id===id})[0];if(o)toast(k==="e"?"Gelöscht: "+descE(o):"Umbuchung gelöscht: "+descT(o));if(k==="e")S.entries=S.entries.filter(function(e){return e.id!==id});else S.tr=S.tr.filter(function(t){return t.id!==id});save();render()}
+function descA(a){return ANAME[a.acc]+" "+(a.amt>0?"+":"−")+eur(Math.abs(a.amt))}
+function delItem(k,id){if(k==="a"){var a=S.adj.filter(function(x){return x.id===id})[0];if(a)toast("Bestandsaktualisierung gelöscht: "+descA(a));S.adj=S.adj.filter(function(x){return x.id!==id});save();render();return}
+  var o=(k==="e"?S.entries:S.tr).filter(function(x){return x.id===id})[0];if(o)toast(k==="e"?"Gelöscht: "+descE(o):"Umbuchung gelöscht: "+descT(o));if(k==="e")S.entries=S.entries.filter(function(e){return e.id!==id});else S.tr=S.tr.filter(function(t){return t.id!==id});save();render()}
 function closeM(){$("modal").className="";mCtx=null}
 function optsHtml(l,sel){return l.map(function(a){return'<option value="'+a[0]+'"'+(a[0]===sel?" selected":"")+'>'+a[1]+'</option>'}).join("")}
 function fillM(sel){
@@ -394,7 +400,18 @@ function fillM(sel){
   $("m_cat").innerHTML=optsHtml(l,cur);
   $("m_out").className=mCtx.type==="out"?"on":"";$("m_in").className=mCtx.type==="in"?"on":"";
 }
+function openAdjEdit(id){
+  var o=S.adj.filter(function(x){return x.id===id})[0];if(!o)return;mCtx={k:"a",id:id};
+  var h='<h2>Bestandsaktualisierung anpassen</h2><select id="m_acc">'+optsHtml(ACC,o.acc)+'</select><div class="k">Änderung in € (minus = weniger)</div><div class="row"><input id="m_amt" inputmode="decimal" placeholder="Betrag in €"><input id="m_date" type="date"></div><input id="m_note" placeholder="Vermerk (optional)">';
+  h+='<div class="row"><button id="m_save">Speichern</button><button id="m_del" style="background:var(--bad)">Löschen</button></div><button class="ghost" id="m_cancel" style="width:100%;margin-top:8px">Abbrechen</button>';
+  $("msheet").innerHTML=h;$("m_amt").value=String(o.amt).replace(".",",");$("m_date").value=o.date;$("m_note").value=o.note||"";
+  $("m_save").onclick=function(){var v=parseFloat($("m_amt").value.replace(",",".")),d=$("m_date").value,bad=[];
+    if(isNaN(v)||v===0)bad.push("m_amt");if(!d)bad.push("m_date");if(bad.length){flash(bad);return}
+    o.acc=$("m_acc").value;o.amt=Math.round(v*100)/100;o.date=d;o.note=$("m_note").value.trim();save();closeM();render();toast("Angepasst: "+descA(o))};
+  $("m_del").onclick=function(){closeM();delItem("a",id)};$("m_cancel").onclick=closeM;$("modal").className="on";
+}
 function openEdit(k,id){
+  if(k==="a")return openAdjEdit(id);
   var o=(k==="e"?S.entries:S.tr).filter(function(x){return x.id===id})[0];if(!o)return;
   mCtx={k:k,id:id,type:(k==="e"&&ISINC[o.cat])?"in":"out"};
   var h='<h2>'+(k==="e"?"Eintrag anpassen":"Umbuchung anpassen")+'</h2>';
@@ -417,6 +434,8 @@ function openEdit(k,id){
   $("m_cancel").onclick=closeM;
   $("modal").className="on";
 }
+$("hsE").onclick=function(){histTab="e";histMax=30;renderHist()};
+$("hsA").onclick=function(){histTab="a";histMax=30;renderHist()};
 $("modal").onclick=function(e){if(e.target===this)closeM()};
 var histEl=$("hist");
 histEl.addEventListener("touchstart",function(e){var r=e.target.closest(".swi");if(!r){swS=null;return}var t=e.touches[0],b=(r===swOpen)?-88:0;swS={r:r,x:t.clientX,y:t.clientY,base:b,h:null,cx:b}},{passive:true});
@@ -483,12 +502,14 @@ var opts=ACC.map(function(a){return'<option value="'+a[0]+'">'+a[1]+'</option>'}
 ["acc","trFrom","trTo"].forEach(function(id){$(id).innerHTML=opts});
 $("acc").value="giro";$("trFrom").value="giro";$("trTo").value="umlauf";$("trDate").value=today;
 $("accUpd").onclick=function(){
-  var ch=[];
-  ACC.forEach(function(a){var k=a[0],raw=$("a_"+k).value.trim();if(raw==="")return;var v=num(raw),d=Math.round((v-(curBal[k]||0))*100)/100;
-    if(d!==0){S.acc[k]=Math.round(((S.acc[k]||0)+d)*100)/100;ch.push((ANAME[k].replace("Zurückgelegt: ",""))+" "+(d>0?"+":"")+String(d).replace(".",",")+" €")}});
-  if(!ch.length){toast("Keine Änderung, alle Konten stimmen schon");return}
+  var n=0,ch=[],base=Date.now();
+  ACC.forEach(function(a){var k=a[0],raw=$("a_"+k).value.trim();if(raw==="")return;var v=parseFloat(raw.replace(",","."));if(isNaN(v))return;
+    var d=Math.round((v-(curBal[k]||0))*100)/100;if(d===0)return;
+    S.adj.push({id:base+(n++),date:today,acc:k,amt:d,note:""});ch.push(descA({acc:k,amt:d}))});
+  ACC.forEach(function(a){$("a_"+a[0]).value=""});
+  if(!ch.length){toast("Keine Änderung. Trag den echten Stand ein, wenn er abweicht");return}
   if(!S.accDate){S.accDate=today;$("accDate").value=today}
-  save();render();toast("Aktualisiert: "+ch.join(", "))};
+  save();render();toast("Bestand aktualisiert: "+ch.join(", "))};
 var so=[["tot","Alles, was ich habe"],["av","Verfügbar (Umlauf + Giro)"],["zr","Bargeld zurückgelegt (gesamt)"]].concat(ACC);
 $("chSerSel").innerHTML=so.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join("");
 $("chSerSel").onchange=function(){chSer=this.value;chSel=-1;drawChart()};
