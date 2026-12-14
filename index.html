@@ -38,6 +38,10 @@ input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px 
 .seg{display:flex;gap:6px;margin-bottom:8px}
 .seg button{flex:1;background:transparent;color:var(--tx);border:1px solid var(--bd)}
 .seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.seg #tIn,.seg #m_in{color:var(--ok);border-color:var(--ok)}
+.seg #tOut,.seg #m_out{color:var(--bad);border-color:var(--bad)}
+.seg #tIn.on,.seg #m_in.on{background:var(--ok);color:var(--bg);border-color:var(--ok);font-weight:600}
+.seg #tOut.on,.seg #m_out.on{background:var(--bad);color:var(--bg);border-color:var(--bad);font-weight:600}
 .sl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .sl::-webkit-scrollbar{display:none}
 .sd{flex:0 0 100%;scroll-snap-align:center;text-align:center}
@@ -130,7 +134,7 @@ input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px 
 </div>
 <div class="card">
   <h2>Neuer Eintrag</h2>
-  <div class="seg"><button id="tOut">Ausgabe</button><button id="tIn" class="on">Einnahme</button></div>
+  <div class="seg"><button id="tIn" class="on">Einnahme</button><button id="tOut">Ausgabe</button></div>
   <select id="acc"></select>
   <select id="cat"></select>
   <div class="row">
@@ -382,7 +386,7 @@ function openEdit(k,id){
   var o=(k==="e"?S.entries:S.tr).filter(function(x){return x.id===id})[0];if(!o)return;
   mCtx={k:k,id:id,type:(k==="e"&&ISINC[o.cat])?"in":"out"};
   var h='<h2>'+(k==="e"?"Eintrag anpassen":"Umbuchung anpassen")+'</h2>';
-  if(k==="e")h+='<div class="seg"><button id="m_out">Ausgabe</button><button id="m_in">Einnahme</button></div><select id="m_acc">'+optsHtml(ACC,o.acc)+'</select><select id="m_cat"></select>';
+  if(k==="e")h+='<div class="seg"><button id="m_in">Einnahme</button><button id="m_out">Ausgabe</button></div><select id="m_acc">'+optsHtml(ACC,o.acc)+'</select><select id="m_cat"></select>';
   else h+='<select id="m_from">'+optsHtml(ACC,o.from)+'</select><select id="m_to">'+optsHtml(ACC,o.to)+'</select>';
   h+='<div class="row"><input id="m_amt" inputmode="decimal" placeholder="Betrag in €"><input id="m_date" type="date"></div><input id="m_note" placeholder="Vermerk (optional)">';
   h+='<div class="row"><button id="m_save">Speichern</button><button id="m_del" style="background:var(--bad)">Löschen</button></div><button class="ghost" id="m_cancel" style="width:100%;margin-top:8px">Abbrechen</button>';
