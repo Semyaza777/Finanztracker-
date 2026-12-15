@@ -11,12 +11,10 @@ export function EmptyState({ icon, title, description, action, compact }: {
   compact?: boolean;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center text-center", compact ? "py-6" : "py-12")}>
-      <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-        {icon ?? <Inbox className="size-5" />}
-      </div>
-      <p className="text-sm font-medium text-navy-900">{title}</p>
-      {description && <p className="mt-1 max-w-xs text-xs text-slate-500">{description}</p>}
+    <div className={cn("flex flex-col items-center justify-center text-center", compact ? "py-5" : "py-10")}>
+      <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-white/5 text-subtle">{icon ?? <Inbox className="size-5" />}</div>
+      <p className="text-[15px] font-medium text-fg">{title}</p>
+      {description && <p className="mt-1 max-w-xs text-[13px] text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -24,17 +22,17 @@ export function EmptyState({ icon, title, description, action, compact }: {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="mx-auto flex max-w-md flex-col items-center rounded-2xl border border-red-100 bg-white px-6 py-12 text-center shadow-card">
-      <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
-        <AlertTriangle className="size-5" />
+    <div role="alert" className="mx-auto mt-10 flex max-w-sm flex-col items-center rounded-2xl border border-line bg-card px-6 py-10 text-center">
+      <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-red-500/15 text-red-400">
+        <AlertTriangle className="size-6" />
       </div>
-      <h2 className="text-base font-semibold text-navy-900">Something went wrong</h2>
-      <p className="mt-1 text-sm text-slate-500">{message}</p>
-      <Button className="mt-5" onClick={onRetry}>Try again</Button>
+      <h2 className="text-lg font-semibold text-fg">Etwas ist schiefgelaufen</h2>
+      <p className="mt-1 text-sm text-muted">{message}</p>
+      <Button className="mt-6 w-full" onClick={onRetry}>Erneut versuchen</Button>
     </div>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-slate-200/70", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-white/[0.06]", className)} />;
 }

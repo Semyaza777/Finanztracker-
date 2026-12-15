@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "./button";
 
-interface ModalProps {
+interface SheetProps {
   open: boolean;
   title: string;
   description?: string;
@@ -12,7 +12,11 @@ interface ModalProps {
   children: ReactNode;
 }
 
-export function Modal({ open, title, description, onClose, children }: ModalProps) {
+/**
+ * Slide-up bottom sheet on phones, centered dialog on larger screens.
+ * Closes with Escape, the close button or a tap on the backdrop.
+ */
+export function Modal({ open, title, description, onClose, children }: SheetProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -22,7 +26,8 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
-    panelRef.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+    // Focus the panel (not the first input) so iOS does not pop the keyboard immediately.
+    panelRef.current?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
@@ -33,25 +38,27 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 animate-fade-in bg-navy-950/40" onClick={onClose} aria-hidden />
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+      <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative max-h-[92vh] w-full animate-scale-in overflow-y-auto rounded-t-2xl bg-white shadow-elevated sm:max-w-lg sm:rounded-2xl"
+        className="relative flex max-h-[92dvh] w-full animate-sheet-up flex-col rounded-t-3xl border-t border-line-strong bg-surface shadow-elevated outline-none sm:max-w-md sm:animate-scale-in sm:rounded-3xl sm:border"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2 id={titleId} className="text-base font-semibold text-navy-900">{title}</h2>
-            {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+        <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
+        <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-1 sm:pt-4">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-lg font-semibold text-fg">{title}</h2>
+            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
           </div>
-          <IconButton label="Close" onClick={onClose}>
-            <X className="size-4" />
+          <IconButton label="Schließen" onClick={onClose} className="-mr-2">
+            <X className="size-5" />
           </IconButton>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>
   );

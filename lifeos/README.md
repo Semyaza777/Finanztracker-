@@ -1,61 +1,75 @@
 # LifeOS
 
-A personal operating system: finance, planning, goals, habits, health and an assistant in one app.
+Persönliches Betriebssystem fürs iPhone: Finanzen, Planer, Ziele, Gewohnheiten, Fitness und Assistent.
+Dunkles Navy-Design, deutsche Oberfläche, als PWA installierbar.
 
-**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Recharts · Lucide · Supabase (optional)
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Recharts · Lucide · Supabase (vorbereitet)
 
-## Getting started
+## Starten
 
 ```bash
 cd lifeos
 npm install
-npm run dev        # http://localhost:3000
+npm run dev                 # http://localhost:3000
 ```
 
-On first launch the app seeds realistic demo data relative to today's date.
-Settings → *Restore demo data* / *Clear all data* resets it.
+Beim ersten Start werden **Demo-Daten** erzeugt (z. B. 1.450 € Einnahmen, 820 € Ausgaben, Sparziel 1.250 / 5.000 €).
+Profil → *Daten* setzt sie zurück oder löscht alles.
 
-## Architecture
+## Auf dem iPhone testen
+
+1. Rechner und iPhone im selben WLAN.
+2. `npm run build && npx next start -H 0.0.0.0` (oder `npm run dev -- -H 0.0.0.0`).
+3. IP des Rechners herausfinden (macOS: `ipconfig getifaddr en0`) und auf dem iPhone in Safari `http://<IP>:3000` öffnen.
+4. Teilen → „Zum Home-Bildschirm“ → LifeOS startet im Vollbild ohne Safari-Leisten.
+
+Hinweis: Über eine lokale `http://`-Adresse speichert jedes Gerät seine eigenen Daten (localStorage).
+Für dauerhaften Zugriff von unterwegs die App z. B. auf Vercel deployen (HTTPS).
+
+**Offline:** Es gibt noch keinen Service Worker. Die App braucht beim Start eine Verbindung zum Server.
+
+## Navigation
+
+Tab-Leiste: **Home · Finanzen · Planer · Ziele · Profil**.
+Gewohnheiten, Gesundheit & Fitness und Assistent sind Unterseiten im Profil (`/habits`, `/health`, `/assistant`).
+`/settings` leitet auf `/profile` um.
+
+## Architektur
 
 ```
 src/
-  app/                    Routes (one thin page.tsx per module)
+  app/                    Routen (je eine schlanke page.tsx), manifest.ts, icon.png, apple-icon.png
   components/
-    ui/                   Design-system primitives (Card, Button, Modal, Field, Badge, Progress, Toast, …)
-    layout/               AppShell, sidebar, mobile drawer, DataGate (loading / error states)
-    charts/               Recharts wrappers with shared tooltip & legend
-    forms/                Create/edit dialogs for every entity + useEntityForm + EntityDialogs
-    dashboard/            Dashboard widgets
-    finance|planner|goals|habits|health|assistant|settings/   Module views
-    tasks/                Shared task list item
+    ui/                   Bausteine (Card, Button, Bottom-Sheet, Field, Badge, Progress, Toast, Segmented)
+    layout/               AppShell, BottomNav, MobileHeader, DataGate (Lade-/Fehlerzustand)
+    dashboard/            Startseiten-Widgets
+    forms/                Erstellen/Bearbeiten/Löschen für alle Einträge
+    charts/               Recharts-Wrapper (Farben für dunklen Hintergrund geprüft)
+    notifications/        Mitteilungs-Sheet
+    finance|planner|goals|habits|health|assistant|profile/   Modulseiten
+  hooks/use-now.ts        Aktuelle Uhrzeit (nur im Browser)
   lib/
-    types.ts              Domain types (single source of truth)
-    selectors.ts          Pure calculations (totals, streaks, weekly stats) shared by all views
-    data/                 Persistence boundary
-      repository.ts       LifeOSRepository interface
-      local-repository.ts localStorage implementation (default)
-      supabase-repository.ts Supabase implementation
-    demo-data.ts          Date-relative demo data
-    assistant.ts          Local rule-based assistant (seam for a future LLM)
-  store/lifeos-store.tsx  React context store: optimistic CRUD with rollback + error toast
-supabase/schema.sql       Tables + row-level security
+    types.ts              Domänentypen
+    selectors.ts          Reine Berechnungen (Summen, Serien, Fristen)
+    notifications.ts      Hinweise aus den Daten
+    data/                 Repository-Schnittstelle: localStorage (Standard) und Supabase
+    demo-data.ts          Datumsrelative deutsche Demo-Daten
+    assistant.ts          Lokaler, regelbasierter Assistent (Platz für ein KI-Modell)
+  store/lifeos-store.tsx  Optimistische Änderungen mit Rollback
+supabase/schema.sql       Tabellen + Row-Level-Security
 ```
 
-**Data flow:** UI → `useLifeOS()` store → `LifeOSRepository`. The store applies each change
-optimistically and rolls back if persisting fails, so swapping storage backends needs no UI changes.
+## Supabase (Phase 2)
 
-## Supabase
+1. `supabase/schema.sql` im SQL-Editor ausführen.
+2. `.env.example` nach `.env.local` kopieren und URL + Anon-Key eintragen.
 
-1. Create a project and run `supabase/schema.sql` in the SQL editor.
-2. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+Die Tabellen sind per Row-Level-Security geschützt; ohne Login (Supabase Auth) sind keine Lese-/Schreibzugriffe möglich.
 
-Note: the tables are protected by row-level security, so a sign-in flow (Supabase Auth) is
-required before data can be read or written. That is the next milestone; until then the app uses localStorage.
+## Skripte
 
-## Scripts
-
-| Command | Purpose |
+| Befehl | Zweck |
 | --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | Production build (also type-checks) |
+| `npm run dev` | Entwicklungsserver |
+| `npm run build` | Produktions-Build inkl. Typprüfung |
 | `npm run lint` | ESLint |

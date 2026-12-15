@@ -6,18 +6,19 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal-600 disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap";
+  "inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-royal-600 text-white shadow-sm hover:bg-royal-700",
-  secondary: "border border-slate-200 bg-white text-navy-900 hover:bg-slate-50",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-navy-900",
-  danger: "bg-red-600 text-white hover:bg-red-700",
+  primary: "bg-primary text-white hover:bg-primary-hover",
+  secondary: "border border-line-strong bg-raised text-fg hover:bg-line",
+  ghost: "text-muted hover:bg-white/5 hover:text-fg",
+  danger: "bg-red-500/90 text-white hover:bg-red-500",
 };
 
+/** Both sizes keep the 44px minimum touch target. */
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-10 px-4 text-sm",
+  sm: "h-11 px-3.5 text-sm",
+  md: "h-12 px-5 text-[15px]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
@@ -46,6 +47,7 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
 }
 
+/** 44×44 icon-only button with an accessible label. */
 export function IconButton({ label, className, type = "button", ...props }: IconButtonProps) {
   return (
     <button
@@ -53,7 +55,7 @@ export function IconButton({ label, className, type = "button", ...props }: Icon
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-royal-600",
+        "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-fg active:bg-white/10 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-30",
         className,
       )}
       {...props}

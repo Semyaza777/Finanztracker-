@@ -1,58 +1,43 @@
 "use client";
 
-import { Target } from "lucide-react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Plus, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardHeader, CardLink } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { ProgressBar } from "@/components/ui/progress";
-import { daysBetween } from "@/lib/date";
-import { percent } from "@/lib/format";
-import { goalMeta } from "@/lib/options";
-import type { Goal, ISODate } from "@/lib/types";
+import { formatNumber, percent } from "@/lib/format";
+import type { Goal } from "@/lib/types";
 
-export function GoalsCard({ goals, today, onAdd, onEdit }: { goals: Goal[]; today: ISODate; onAdd: () => void; onEdit: (g: Goal) => void }) {
-  const active = goals.filter((g) => g.current < g.target).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 4);
+export function GoalsCard({ goals, onAdd, onEdit }: { goals: Goal[]; onAdd: () => void; onEdit: (g: Goal) => void }) {
+  const active = goals.filter((g) => g.current < g.target).sort((a, b) => a.deadline.localeCompare(b.deadline));
   return (
     <Card>
-      <CardHeader
-        title="Active goals"
-        description={`${goals.filter((g) => g.current < g.target).length} in progress`}
-        icon={<Target className="size-4" />}
-        action={<Link href="/goals" className="text-xs font-medium text-royal-600 hover:text-royal-700">All goals →</Link>}
-      />
-      <CardBody>
+      <CardHeader title="Meine Ziele" description={`${active.length} aktiv`} icon={<Target className="size-[18px]" />} action={<CardLink href="/goals">Alle</CardLink>} />
+      <div className="px-4 pb-3">
         {active.length === 0 ? (
-          <EmptyState compact title="No active goals" description="Set a goal to start tracking progress." action={<Button size="sm" onClick={onAdd}>Add a goal</Button>} />
+          <EmptyState compact title="Keine aktiven Ziele" action={<Button size="sm" onClick={onAdd}><Plus className="size-4" /> Ziel erstellen</Button>} />
         ) : (
-          <ul className="space-y-1">
-            {active.map((g) => {
+          <ul className="divide-y divide-line">
+            {active.slice(0, 4).map((g) => {
               const pct = percent(g.current, g.target);
-              const left = daysBetween(today, g.deadline);
-              const meta = goalMeta(g.category);
               return (
                 <li key={g.id}>
-                  <button type="button" onClick={() => onEdit(g)} className="-mx-2 w-[calc(100%+1rem)] rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-slate-50">
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-medium text-navy-900">{g.title}</p>
-                      <span className="text-sm font-semibold tabular-nums text-navy-900">{pct}%</span>
+                  <button type="button" onClick={() => onEdit(g)} className="w-full py-3 text-left active:opacity-60">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="truncate text-[15px] text-fg">{g.title}</p>
+                      <span className="text-[15px] font-semibold text-fg tabular-nums">{pct} %</span>
                     </div>
-                    <ProgressBar value={pct} label={`${g.title} progress`} />
-                    <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
-                      <span className="flex items-center gap-2">
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
-                        <span className="tabular-nums">{g.current.toLocaleString("en-US")} / {g.target.toLocaleString("en-US")} {g.unit}</span>
-                      </span>
-                      <span className={left < 0 ? "text-red-600" : ""}>{left < 0 ? "Past due" : `${left}d left`}</span>
-                    </div>
+                    <ProgressBar value={pct} label={`Fortschritt ${g.title}`} className="mt-2" />
+                    <p className="mt-1.5 text-[13px] text-muted tabular-nums">
+                      {formatNumber(g.current)} von {formatNumber(g.target)} {g.unit}
+                    </p>
                   </button>
                 </li>
               );
             })}
           </ul>
         )}
-      </CardBody>
+      </div>
     </Card>
   );
 }

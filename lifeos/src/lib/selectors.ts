@@ -1,6 +1,6 @@
 /** Pure, reusable calculations over LifeOS data. Shared by dashboard and module pages. */
 import { addDays, monthKey, shiftMonth, weekDays } from "./date";
-import type { Habit, ISODate, Task, Transaction, Workout } from "./types";
+import type { CalendarEvent, Goal, Habit, ISODate, Task, Transaction, Workout } from "./types";
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -86,4 +86,38 @@ export function workoutWeek(workouts: Workout[], today: ISODate) {
     minutes: inWeek.reduce((s, w) => s + w.durationMin, 0),
     calories: inWeek.reduce((s, w) => s + w.calories, 0),
   };
+}
+
+export function toggleHabitCompletion(habit: Habit, date: ISODate): ISODate[] {
+  return habitDoneOn(habit, date) ? habit.completions.filter((d) => d !== date) : [...habit.completions, date];
+}
+
+/** Upcoming events from `now` on, for today and the following days. */
+export function upcomingEvents(events: CalendarEvent[], today: ISODate, nowTime: string, days = 2) {
+  const last = addDays(today, days - 1);
+  return events
+    .filter((e) => (e.date === today ? e.endTime > nowTime : e.date > today && e.date <= last))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+}
+
+export interface Deadline {
+  id: string;
+  kind: "task" | "goal";
+  title: string;
+  date: ISODate;
+  href: string;
+}
+
+/** Important open tasks (high priority) in the next 7 days and goals due within 30 days. */
+export function importantDeadlines(tasks: Task[], goals: Goal[], today: ISODate): Deadline[] {
+  const week = addDays(today, 7);
+  const month = addDays(today, 30);
+  return [
+    ...tasks
+      .filter((t) => !t.completed && t.priority === "high" && t.dueDate <= week)
+      .map((t) => ({ id: t.id, kind: "task" as const, title: t.title, date: t.dueDate, href: "/planner" })),
+    ...goals
+      .filter((g) => g.current < g.target && g.deadline >= today && g.deadline <= month)
+      .map((g) => ({ id: g.id, kind: "goal" as const, title: g.title, date: g.deadline, href: "/goals" })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -1,7 +1,7 @@
 import type { Currency, ISODate } from "./types";
 import { parseISODate } from "./date";
 
-const LOCALE = "en-US";
+export const LOCALE = "de-DE";
 
 export function formatCurrency(value: number, currency: Currency, compact = false): string {
   return new Intl.NumberFormat(LOCALE, {
@@ -12,7 +12,11 @@ export function formatCurrency(value: number, currency: Currency, compact = fals
   }).format(value);
 }
 
-export function formatDate(s: ISODate, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) {
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(value);
+}
+
+export function formatDate(s: ISODate, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) {
   return new Intl.DateTimeFormat(LOCALE, opts).format(parseISODate(s));
 }
 
@@ -26,7 +30,20 @@ export function percent(current: number, target: number): number {
 }
 
 export function greeting(hour: number): string {
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 5) return "Gute Nacht";
+  if (hour < 11) return "Guten Morgen";
+  if (hour < 18) return "Guten Tag";
+  return "Guten Abend";
+}
+
+/** "heute", "morgen", "gestern" or a short German date. */
+export function relativeDay(date: ISODate, today: ISODate, diff: number): string {
+  if (date === today) return "Heute";
+  if (diff === 1) return "Morgen";
+  if (diff === -1) return "Gestern";
+  return formatDate(date, { weekday: "short", day: "numeric", month: "short" });
+}
+
+export function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
 }

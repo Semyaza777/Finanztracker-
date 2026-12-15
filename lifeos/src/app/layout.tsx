@@ -10,16 +10,28 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "LifeOS", template: "%s · LifeOS" },
-  description: "Your personal operating system for finance, planning, goals, habits and health.",
+  description: "Dein persönliches Betriebssystem für Finanzen, Planung, Ziele und Gewohnheiten.",
+  applicationName: "LifeOS",
+  appleWebApp: {
+    capable: true,
+    title: "LifeOS",
+    // Content runs under the status bar; safe-area padding keeps it readable.
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#101b2d",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0b1220",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html lang="de" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body className="font-sans">
         <ToastProvider>
           <LifeOSProvider>

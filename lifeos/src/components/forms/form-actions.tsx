@@ -15,23 +15,23 @@ interface Props {
 export function FormActions({ onCancel, submitLabel, saving, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+    <div className="mt-6 space-y-2">
+      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+        <Button type="submit" disabled={saving} className="w-full sm:flex-1">{saving ? "Wird gespeichert …" : submitLabel}</Button>
+        <Button variant="secondary" onClick={onCancel} className="w-full sm:flex-1">Abbrechen</Button>
+      </div>
       {onDelete &&
         (confirming ? (
-          <div className="flex items-center gap-2 sm:mr-auto">
-            <span className="text-xs text-slate-500">Delete permanently?</span>
-            <Button size="sm" variant="danger" onClick={onDelete} disabled={saving}>Delete</Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button>
+          <div className="flex items-center gap-2 rounded-xl bg-red-500/10 p-2 pl-3.5">
+            <span className="flex-1 text-[13px] text-red-200">Endgültig löschen?</span>
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Behalten</Button>
+            <Button size="sm" variant="danger" onClick={onDelete} disabled={saving}>Löschen</Button>
           </div>
         ) : (
-          <Button variant="ghost" className="text-red-600 hover:bg-red-50 hover:text-red-700 sm:mr-auto" onClick={() => setConfirming(true)}>
-            <Trash2 className="size-4" /> Delete
+          <Button variant="ghost" className="w-full text-red-300 hover:bg-red-500/10 hover:text-red-200" onClick={() => setConfirming(true)}>
+            <Trash2 className="size-4" /> Löschen
           </Button>
         ))}
-      <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
-        <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={saving}>{saving ? "Saving…" : submitLabel}</Button>
-      </div>
     </div>
   );
 }

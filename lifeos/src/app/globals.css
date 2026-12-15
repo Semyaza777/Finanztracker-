@@ -1,31 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --color-navy-950: #0a1220;
-  --color-navy-900: #101b2d;
-  --color-navy-800: #1a2840;
-  --color-navy-700: #263755;
+  /* LifeOS Dark Navy palette */
+  --color-bg: #0b1220;
+  --color-surface: #111c2e;
+  --color-card: #16243a;
+  --color-raised: #1c2d48;
+  --color-line: #22344f;
+  --color-line-strong: #2e4466;
+  --color-primary: #3268c8;
+  --color-primary-hover: #2b5bb2;
+  --color-accent: #4b8bf5;
+  --color-fg: #f5f7fb;
+  --color-muted: #9aa9bd;
+  --color-subtle: #6c7d95;
 
-  --color-royal-50: #eef3fb;
-  --color-royal-100: #d9e4f5;
-  --color-royal-200: #b3c8eb;
-  --color-royal-500: #3468bd;
-  --color-royal-600: #2455a4;
-  --color-royal-700: #1d4686;
-
-  --color-surface: #f6f7f9;
-  --color-chart-income: #2455a4;
+  --color-chart-income: #4b8bf5;
   --color-chart-expense: #d97706;
 
-  --shadow-card: 0 1px 2px rgb(16 27 45 / 0.04), 0 1px 3px rgb(16 27 45 / 0.06);
-  --shadow-elevated: 0 10px 30px -10px rgb(16 27 45 / 0.25);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-elevated: 0 16px 40px -12px rgb(0 0 0 / 0.6);
 
-  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-fade-up: fade-up 0.3s ease-out both;
   --animate-fade-in: fade-in 0.2s ease-out both;
-  --animate-scale-in: scale-in 0.2s ease-out both;
+  --animate-scale-in: scale-in 0.18s ease-out both;
+  --animate-sheet-up: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(6px); }
@@ -36,14 +38,39 @@
     to { opacity: 1; }
   }
   @keyframes scale-in {
-    from { opacity: 0; transform: scale(0.97) translateY(4px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
   }
 }
 
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+html {
+  background: var(--color-bg);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--color-surface);
-  color: var(--color-navy-900);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Native-feeling date/time pickers on dark surfaces */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.75);
 }
 
 @media (prefers-reduced-motion: reduce) {

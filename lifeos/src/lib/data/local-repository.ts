@@ -1,7 +1,7 @@
 import type { CollectionKey, EntityMap, ID, LifeOSData, Settings } from "../types";
 import type { LifeOSRepository } from "./repository";
 
-const STORAGE_KEY = "lifeos:data:v1";
+const STORAGE_KEY = "lifeos:data:v2";
 
 /** Browser-only repository that keeps all data in localStorage. */
 export class LocalRepository implements LifeOSRepository {
@@ -13,7 +13,7 @@ export class LocalRepository implements LifeOSRepository {
     try {
       this.cache = JSON.parse(raw) as LifeOSData;
     } catch {
-      throw new Error("Stored data is corrupted and could not be read.");
+      throw new Error("Die gespeicherten Daten sind beschädigt und konnten nicht gelesen werden.");
     }
     // Hand out a copy: the UI state must never share objects with the cache.
     return structuredClone(this.cache);
@@ -58,7 +58,7 @@ export class LocalRepository implements LifeOSRepository {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.cache));
     } catch {
-      throw new Error("Could not save — browser storage may be full or disabled.");
+      throw new Error("Speichern fehlgeschlagen – der Browser-Speicher ist evtl. voll oder deaktiviert.");
     }
   }
 }

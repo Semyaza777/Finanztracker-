@@ -7,25 +7,26 @@ import { useLifeOS } from "@/store/lifeos-store";
 /** Shows a skeleton while data loads, an error with retry, then the page. */
 export function DataGate({ children }: { children: ReactNode }) {
   const { status, error, retry } = useLifeOS();
-  if (status === "error") return <ErrorState message={error ?? "Could not load your data."} onRetry={retry} />;
+  if (status === "error") return <div className="pt-safe">{<ErrorState message={error ?? "Deine Daten konnten nicht geladen werden."} onRetry={retry} />}</div>;
   if (status === "loading") return <PageSkeleton />;
   return <div className="animate-fade-up">{children}</div>;
 }
 
 function PageSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading">
-      <Skeleton className="h-8 w-64" />
+    <div aria-busy="true" aria-label="Wird geladen" className="pt-safe">
+      <div className="flex h-13 items-center justify-end gap-2 pt-2">
+        <Skeleton className="size-10 rounded-full" />
+        <Skeleton className="size-10 rounded-full" />
+      </div>
       <Skeleton className="mt-2 h-4 w-40" />
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-28 rounded-2xl" />
-        ))}
+      <Skeleton className="mt-2 h-8 w-56" />
+      <Skeleton className="mt-6 h-36 rounded-2xl" />
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="h-28 rounded-2xl" />
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Skeleton className="h-72 rounded-2xl lg:col-span-2" />
-        <Skeleton className="h-72 rounded-2xl" />
-      </div>
+      <Skeleton className="mt-4 h-48 rounded-2xl" />
     </div>
   );
 }

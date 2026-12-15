@@ -33,10 +33,10 @@ export function useEntityForm<K extends CollectionKey>(opts: {
       try {
         if (opts.initial) {
           await update(opts.collection, opts.initial.id, result.value as Partial<EntityMap[K]>);
-          toast.show({ message: `${opts.noun} updated` });
+          toast.show({ message: `${opts.noun} gespeichert` });
         } else {
           await create(opts.collection, result.value!);
-          toast.show({ message: `${opts.noun} added` });
+          toast.show({ message: `${opts.noun} hinzugefügt` });
         }
         opts.onDone();
       } catch {
@@ -52,7 +52,7 @@ export function useEntityForm<K extends CollectionKey>(opts: {
     setSaving(true);
     try {
       await remove(opts.collection, opts.initial.id);
-      toast.show({ message: `${opts.noun} deleted` });
+      toast.show({ message: `${opts.noun} gelöscht` });
       opts.onDone();
     } catch {
       // Error toast shown by the store.

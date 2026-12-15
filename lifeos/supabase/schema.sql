@@ -6,7 +6,8 @@ create table if not exists settings (
   name text not null default '',
   currency text not null default 'EUR',
   weekly_workout_target int not null default 4,
-  monthly_budget numeric not null default 3000
+  monthly_budget numeric not null default 1000,
+  demo_mode boolean not null default false
 );
 
 create table if not exists tasks (

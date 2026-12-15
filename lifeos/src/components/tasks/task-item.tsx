@@ -1,51 +1,58 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/button";
 import { CheckButton } from "@/components/ui/checkbox";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { formatDate } from "@/lib/format";
+import { daysBetween } from "@/lib/date";
+import { relativeDay } from "@/lib/format";
 import { priorityMeta } from "@/lib/options";
 import type { ISODate, Task } from "@/lib/types";
 import { useLifeOS } from "@/store/lifeos-store";
 
-export function TaskItem({ task, today, onEdit, showDate }: { task: Task; today: ISODate; onEdit: (t: Task) => void; showDate?: boolean }) {
+interface Props {
+  task: Task;
+  today: ISODate;
+  onEdit: (t: Task) => void;
+  showDate?: boolean;
+  /** Shows a delete button next to the task (lists with room for it). */
+  deletable?: boolean;
+}
+
+export function TaskItem({ task, today, onEdit, showDate, deletable }: Props) {
   const { update, remove } = useLifeOS();
   const toast = useToast();
   const overdue = !task.completed && task.dueDate < today;
   const p = priorityMeta(task.priority);
 
   return (
-    <li className="group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-slate-50">
+    <li className="flex min-h-14 items-center gap-3 py-1.5">
       <CheckButton
         checked={task.completed}
-        label={`Mark "${task.title}" as ${task.completed ? "not done" : "done"}`}
+        label={`„${task.title}“ als ${task.completed ? "offen" : "erledigt"} markieren`}
         onToggle={() => void update("tasks", task.id, { completed: !task.completed }).catch(() => {})}
       />
-      <button type="button" onClick={() => onEdit(task)} className="min-w-0 flex-1 text-left">
-        <p className={cn("truncate text-sm transition-colors", task.completed ? "text-slate-400 line-through" : "text-navy-900")}>{task.title}</p>
+      <button type="button" onClick={() => onEdit(task)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left active:opacity-60">
+        <span className={cn("truncate text-[15px] transition-colors", task.completed ? "text-subtle line-through" : "text-fg")}>{task.title}</span>
         {(overdue || showDate) && (
-          <p className={cn("text-xs", overdue ? "text-red-600" : "text-slate-500")}>
-            {overdue ? "Overdue · " : ""}
-            {task.dueDate === today ? "Today" : formatDate(task.dueDate, { weekday: "short", month: "short", day: "numeric" })}
-          </p>
+          <span className={cn("text-[13px]", overdue ? "text-red-300" : "text-muted")}>
+            {overdue ? "Überfällig · " : ""}
+            {relativeDay(task.dueDate, today, daysBetween(today, task.dueDate))}
+          </span>
         )}
       </button>
       {!task.completed && <Badge tone={p.tone}>{p.label}</Badge>}
-      <div className="flex opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-        <IconButton label={`Edit "${task.title}"`} onClick={() => onEdit(task)}>
-          <Pencil className="size-3.5" />
-        </IconButton>
+      {deletable && (
         <IconButton
-          label={`Delete "${task.title}"`}
-          className="hover:bg-red-50 hover:text-red-600"
-          onClick={() => remove("tasks", task.id).then(() => toast.show({ message: "Task deleted" }), () => {})}
+          label={`„${task.title}“ löschen`}
+          className="-mr-2 text-subtle hover:text-red-300"
+          onClick={() => remove("tasks", task.id).then(() => toast.show({ message: "Aufgabe gelöscht" }), () => {})}
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 className="size-[18px]" />
         </IconButton>
-      </div>
+      )}
     </li>
   );
 }

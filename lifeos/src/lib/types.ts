@@ -76,6 +76,8 @@ export interface Settings {
   currency: Currency;
   weeklyWorkoutTarget: number;
   monthlyBudget: number;
+  /** True while the workspace still contains generated demo data. */
+  demoMode: boolean;
 }
 
 /** Every collection the app manages, keyed by name. */

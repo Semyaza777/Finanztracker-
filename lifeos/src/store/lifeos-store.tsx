@@ -94,7 +94,7 @@ export function LifeOSProvider({ children }: { children: ReactNode }) {
       }
       dispatch({ type: "loaded", data, today });
     } catch (e) {
-      dispatch({ type: "failed", error: e instanceof Error ? e.message : "Unknown error" });
+      dispatch({ type: "failed", error: e instanceof Error ? e.message : "Unbekannter Fehler" });
     }
   }, []);
 
@@ -111,7 +111,7 @@ export function LifeOSProvider({ children }: { children: ReactNode }) {
         await persist(repoRef.current!);
       } catch (e) {
         if (previous) dispatch({ type: "replace", data: previous });
-        toast.show({ tone: "error", message: e instanceof Error ? e.message : "Could not save changes." });
+        toast.show({ tone: "error", message: e instanceof Error ? e.message : "Änderungen konnten nicht gespeichert werden." });
         throw e;
       }
     },
@@ -135,7 +135,7 @@ export function LifeOSProvider({ children }: { children: ReactNode }) {
         await commit({ type: "replace", data }, (r) => r.replaceAll(data));
       },
       async clearAllData() {
-        const data = { ...EMPTY, settings: stateRef.current.data!.settings };
+        const data = { ...EMPTY, settings: { ...stateRef.current.data!.settings, demoMode: false } };
         await commit({ type: "replace", data }, (r) => r.replaceAll(data));
       },
     }),

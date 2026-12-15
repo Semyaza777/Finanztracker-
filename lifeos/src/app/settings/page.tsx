@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { SettingsView } from "@/components/settings/settings-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Settings" };
-
-export default function Page() {
-  return <SettingsView />;
+/** Settings now live in the Profil tab. Kept so old links keep working. */
+export default function SettingsPage() {
+  redirect("/profile");
 }

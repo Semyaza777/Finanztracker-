@@ -1,19 +1,18 @@
 "use client";
 
-import { Flame, Pencil, Plus, Repeat } from "lucide-react";
-import { toggleHabitCompletion } from "@/components/dashboard/habits-card";
+import { Flame, Plus, Repeat } from "lucide-react";
 import { EntityDialogs, useEntityDialogs } from "@/components/forms/entity-dialogs";
+import { MobileHeader } from "@/components/layout/mobile-header";
 import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CheckButton } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
-import { ProgressBar } from "@/components/ui/progress";
 import { cn } from "@/lib/cn";
 import { addDays, weekDays } from "@/lib/date";
-import { formatDate, percent } from "@/lib/format";
-import { habitDoneOn, habitStreak, habitWeekStats } from "@/lib/selectors";
+import { formatDate } from "@/lib/format";
+import { habitDoneOn, habitStreak, habitWeekStats, toggleHabitCompletion } from "@/lib/selectors";
 import { useLifeOSData } from "@/store/lifeos-store";
+
+const heat = (ratio: number) => (ratio === 0 ? "rgb(255 255 255 / 0.06)" : `rgb(75 139 245 / ${0.25 + ratio * 0.75})`);
 
 export function HabitsView() {
   const { data, today, update } = useLifeOSData();
@@ -21,102 +20,103 @@ export function HabitsView() {
   const days = weekDays(today);
   const stats = habitWeekStats(data.habits, today);
   const best = data.habits.reduce((m, h) => Math.max(m, habitStreak(h, today)), 0);
-  const last30 = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29));
+  const last28 = Array.from({ length: 28 }, (_, i) => addDays(today, i - 27));
 
   return (
     <>
-      <PageHeader title="Habits" description="Build consistency, one day at a time." actions={<Button onClick={() => open({ kind: "habit" })}><Plus className="size-4" /> New habit</Button>} />
+      <MobileHeader
+        title="Gewohnheiten"
+        back={{ href: "/profile", label: "Profil" }}
+        actions={
+          <IconButton label="Neue Gewohnheit" onClick={() => open({ kind: "habit" })} className="bg-primary text-white hover:bg-primary-hover hover:text-white">
+            <Plus className="size-5" />
+          </IconButton>
+        }
+      />
 
-      <div className="mb-4 grid grid-cols-3 gap-3 sm:gap-4">
-        <Card className="p-5"><p className="text-xs text-slate-500">This week</p><p className="mt-1 text-2xl font-semibold tabular-nums text-navy-900">{stats.rate}%</p></Card>
-        <Card className="p-5"><p className="text-xs text-slate-500">Done today</p><p className="mt-1 text-2xl font-semibold tabular-nums text-navy-900">{stats.doneToday}/{data.habits.length}</p></Card>
-        <Card className="p-5"><p className="text-xs text-slate-500">Best streak</p><p className="mt-1 flex items-center gap-1.5 text-2xl font-semibold tabular-nums text-navy-900"><Flame className="size-5 text-amber-600" aria-hidden />{best}d</p></Card>
-      </div>
+      <Card className="mb-4 grid grid-cols-3 divide-x divide-line py-3 text-center">
+        <div><p className="text-[11px] text-muted">Diese Woche</p><p className="text-xl font-bold text-fg tabular-nums">{stats.rate} %</p></div>
+        <div><p className="text-[11px] text-muted">Heute</p><p className="text-xl font-bold text-fg tabular-nums">{stats.doneToday}/{data.habits.length}</p></div>
+        <div><p className="text-[11px] text-muted">Beste Serie</p><p className="flex items-center justify-center gap-1 text-xl font-bold text-fg tabular-nums"><Flame className="size-4 text-amber-400" aria-hidden />{best}</p></div>
+      </Card>
 
       {data.habits.length === 0 ? (
-        <Card><EmptyState icon={<Repeat className="size-5" />} title="No habits yet" description="Start with one small habit you can do every day." action={<Button size="sm" onClick={() => open({ kind: "habit" })}>Add a habit</Button>} /></Card>
+        <Card><EmptyState icon={<Repeat className="size-5" />} title="Noch keine Gewohnheiten" description="Starte mit einer kleinen Gewohnheit, die du jeden Tag schaffst." action={<Button size="sm" onClick={() => open({ kind: "habit" })}>Gewohnheit anlegen</Button>} /></Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-xs text-slate-500">
-                  <th scope="col" className="px-5 py-3 text-left font-medium">Habit</th>
-                  {days.map((d) => (
-                    <th key={d} scope="col" className={cn("w-12 py-3 text-center font-medium", d === today && "text-royal-600")}>
-                      <span className="block">{formatDate(d, { weekday: "short" })}</span>
-                      <span className="block text-[11px] font-normal">{formatDate(d, { day: "numeric" })}</span>
-                    </th>
-                  ))}
-                  <th scope="col" className="w-40 px-5 py-3 text-left font-medium">This week</th>
-                  <th scope="col" className="w-12"><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.habits.map((h) => {
-                  const weekDone = days.filter((d) => habitDoneOn(h, d)).length;
-                  const streak = habitStreak(h, today);
-                  return (
-                    <tr key={h.id} className="border-b border-slate-50 last:border-0">
-                      <th scope="row" className="px-5 py-3 text-left font-normal">
-                        <p className="font-medium text-navy-900">{h.name}</p>
-                        <p className="text-xs text-slate-500">{h.targetPerWeek === 7 ? "Daily" : `${h.targetPerWeek}× / week`}{streak > 0 && ` · ${streak}-day streak`}</p>
-                      </th>
-                      {days.map((d) => (
-                        <td key={d} className="py-3">
-                          <div className="flex justify-center">
-                            {d > today ? (
-                              <span className="size-5 rounded-md border border-dashed border-slate-200" aria-hidden />
-                            ) : (
-                              <CheckButton
-                                checked={habitDoneOn(h, d)}
-                                label={`${h.name} on ${formatDate(d, { weekday: "long" })}`}
-                                onToggle={() => void update("habits", h.id, { completions: toggleHabitCompletion(h, d) }).catch(() => {})}
-                              />
+        <ul className="space-y-3">
+          {data.habits.map((h) => {
+            const weekDone = days.filter((d) => habitDoneOn(h, d)).length;
+            const streak = habitStreak(h, today);
+            return (
+              <li key={h.id}>
+                <Card className="p-4 pb-2">
+                  <button type="button" onClick={() => open({ kind: "habit", initial: h })} className="flex w-full items-start justify-between gap-3 text-left active:opacity-60">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold text-fg">{h.name}</span>
+                      <span className="block text-[13px] text-muted">
+                        {h.targetPerWeek === 7 ? "Täglich" : `${h.targetPerWeek}× pro Woche`} · {weekDone}/{h.targetPerWeek} diese Woche
+                      </span>
+                    </span>
+                    {streak > 0 && (
+                      <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted tabular-nums">
+                        <Flame className="size-4 text-amber-400" aria-hidden />{streak} {streak === 1 ? "Tag" : "Tage"}
+                      </span>
+                    )}
+                  </button>
+                  <div className="mt-2 grid grid-cols-7">
+                    {days.map((d) => {
+                      const done = habitDoneOn(h, d);
+                      const future = d > today;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          disabled={future}
+                          aria-pressed={done}
+                          aria-label={`${h.name}, ${formatDate(d, { weekday: "long" })}: ${done ? "erledigt" : "offen"}`}
+                          onClick={() => void update("habits", h.id, { completions: toggleHabitCompletion(h, d) }).catch(() => {})}
+                          className="flex min-h-14 flex-col items-center justify-center gap-1 disabled:opacity-35"
+                        >
+                          <span className={cn("text-[11px]", d === today ? "font-semibold text-accent" : "text-subtle")}>{formatDate(d, { weekday: "narrow" })}</span>
+                          <span
+                            className={cn(
+                              "flex size-7 items-center justify-center rounded-full border-2 transition-all",
+                              done ? "border-accent bg-accent" : future ? "border-dashed border-line-strong" : "border-line-strong",
+                              d === today && !done && "border-accent/60",
                             )}
-                          </div>
-                        </td>
-                      ))}
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-2">
-                          <ProgressBar value={percent(weekDone, h.targetPerWeek)} label={`${h.name} weekly target`} tone={weekDone >= h.targetPerWeek ? "emerald" : "royal"} />
-                          <span className="text-xs tabular-nums text-slate-500">{weekDone}/{h.targetPerWeek}</span>
-                        </div>
-                      </td>
-                      <td className="pr-3">
-                        <IconButton label={`Edit "${h.name}"`} onClick={() => open({ kind: "habit", initial: h })}><Pencil className="size-3.5" /></IconButton>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {data.habits.length > 0 && (
-        <Card className="mt-4 p-5">
-          <h2 className="text-[15px] font-semibold text-navy-900">Last 30 days</h2>
-          <p className="text-xs text-slate-500">Share of habits completed each day</p>
-          <div className="mt-4 grid grid-cols-10 gap-1.5 sm:grid-cols-15 lg:grid-cols-30">
-            {last30.map((d) => {
+        <Card className="mt-4 p-4">
+          <h2 className="text-[15px] font-semibold text-fg">Letzte 4 Wochen</h2>
+          <p className="text-[13px] text-muted">Anteil erledigter Gewohnheiten pro Tag</p>
+          <div className="mt-3 grid grid-cols-7 gap-1.5">
+            {last28.map((d) => {
               const done = data.habits.filter((h) => habitDoneOn(h, d)).length;
-              const ratio = done / data.habits.length;
               return (
                 <div
                   key={d}
-                  title={`${formatDate(d, { weekday: "short", month: "short", day: "numeric" })}: ${done}/${data.habits.length}`}
-                  className={cn("aspect-square rounded-md", d === today && "ring-2 ring-royal-600 ring-offset-1")}
-                  style={{ background: ratio === 0 ? "#f1f5f9" : `rgb(36 85 164 / ${0.2 + ratio * 0.8})` }}
+                  title={`${formatDate(d, { weekday: "short", day: "numeric", month: "short" })}: ${done}/${data.habits.length}`}
+                  className={cn("aspect-square rounded-md", d === today && "ring-2 ring-accent ring-offset-2 ring-offset-card")}
+                  style={{ background: heat(done / data.habits.length) }}
                 />
               );
             })}
           </div>
-          <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
-            Less
-            {[0, 0.25, 0.5, 0.75, 1].map((r) => <span key={r} className="size-3 rounded-sm" style={{ background: r === 0 ? "#f1f5f9" : `rgb(36 85 164 / ${0.2 + r * 0.8})` }} />)}
-            More
+          <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-muted">
+            Weniger
+            {[0, 0.25, 0.5, 0.75, 1].map((r) => <span key={r} className="size-3 rounded-sm" style={{ background: heat(r) }} />)}
+            Mehr
           </div>
         </Card>
       )}
