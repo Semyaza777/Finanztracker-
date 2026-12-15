@@ -1,4 +1,4 @@
-# Finanztracker
+# FinanceOS
 
 Persönlicher Finanzmanager als Web-App fürs Handy. Einnahmen und Ausgaben eintragen, Konten (Bargeld, Briefumschlag, Portemonnaie, Girokonto, Tagesgeld), Historie, Bilanz und Verlauf.
 

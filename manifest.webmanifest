@@ -1,6 +1,6 @@
 {
-  "name": "Finanzmanager",
-  "short_name": "Finanzen",
+  "name": "FinanceOS",
+  "short_name": "FinanceOS",
   "description": "Persönlicher Finanzmanager: Einnahmen, Ausgaben, Konten und Verlauf",
   "start_url": "./",
   "scope": "./",

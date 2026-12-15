@@ -2,13 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Finanzmanager</title>
-<meta name="claude:search" content="Persönlicher Finanzmanager fürs Handy mit eigenen Konten und Kategorien, wiederkehrenden Einträgen und Sicherungs-Erinnerung. Man trägt Einnahmen (Minijob, Liefern, Sonstige) und Ausgaben (Fixe Kosten, Tanken, Essen draußen, Essen zuhause, Spaß) ein, sieht pro Woche zwei Kreisdiagramme zum Hin- und Herwischen, die Tankkosten pro Woche und was nach der selbst festgelegten Sparrate übrig bleibt. Eine Historie listet alle Einträge, per Wischen löschbar und per Antippen änderbar. Die Bilanz zeigt das aktuelle Vermögen, ein eigener Tab Verlauf ein Liniendiagramm mit Achsen, wie sich das Guthaben insgesamt oder pro Konto entwickelt. Einträge lassen sich einem Konto zuordnen (Bargeld, Briefumschlag, Portemonnaie, Girokonto, Tagesgeld), mit Anfangsbestand und Umbuchungen zwischen den Konten. Ähnlich einem Haushaltsbuch oder Budget-Tracker.">
+<title>FinanceOS</title>
+<meta name="claude:search" content="FinanceOS, dein persönlicher Finanzmanager fürs Handy mit eigenen Konten und Kategorien, wiederkehrenden Einträgen und Sicherungs-Erinnerung. Man trägt Einnahmen (Minijob, Liefern, Sonstige) und Ausgaben (Fixe Kosten, Tanken, Essen draußen, Essen zuhause, Spaß) ein, sieht pro Woche zwei Kreisdiagramme zum Hin- und Herwischen, die Tankkosten pro Woche und was nach der selbst festgelegten Sparrate übrig bleibt. Eine Historie listet alle Einträge, per Wischen löschbar und per Antippen änderbar. Die Bilanz zeigt das aktuelle Vermögen, ein eigener Tab Verlauf ein Liniendiagramm mit Achsen, wie sich das Guthaben insgesamt oder pro Konto entwickelt. Einträge lassen sich einem Konto zuordnen (Bargeld, Briefumschlag, Portemonnaie, Girokonto, Tagesgeld), mit Anfangsbestand und Umbuchungen zwischen den Konten. Ähnlich einem Haushaltsbuch oder Budget-Tracker.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Finanzen">
+<meta name="apple-mobile-web-app-title" content="FinanceOS">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
@@ -95,7 +95,7 @@ input,select{box-sizing:border-box}
 <body>
 <main>
 <div id="tabA" style="display:none">
-<h1>Finanzmanager</h1>
+<h1>FinanceOS</h1>
 <div class="seg"><button id="vW" class="on">Woche</button><button id="vM">Monat</button></div>
 
 <div class="card">
@@ -742,7 +742,7 @@ $("bkBanLater").onclick=function(){S.bkSnooze=addDays(today,3);save();renderBk()
 $("bkShare").onclick=function(){
   var prev=S.lastBackup,prevSn=S.bkSnooze;S.lastBackup=today;S.bkSnooze=null;var t=JSON.stringify(S);$("bkText").value=t;bkArm=false;
   var undo=function(){S.lastBackup=prev;S.bkSnooze=prevSn};
-  if(navigator.share){navigator.share({title:"Finanzmanager Sicherung",text:t}).then(function(){save();renderBk();bkSay("Geteilt. Speichere den Text zum Beispiel in einer Notiz.")},function(){undo();bkSay("Teilen abgebrochen.")})}
+  if(navigator.share){navigator.share({title:"FinanceOS Sicherung",text:t}).then(function(){save();renderBk();bkSay("Geteilt. Speichere den Text zum Beispiel in einer Notiz.")},function(){undo();bkSay("Teilen abgebrochen.")})}
   else{undo();bkSay("Teilen geht hier nicht. Nimm bitte Daten kopieren.")}};
 buildAll(true);runRec();render();renderBk();
 document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;var t=iso(new Date());if(t!==today){today=t;if(!$("date").value||$("date").value<today){}}runRec();render()});
