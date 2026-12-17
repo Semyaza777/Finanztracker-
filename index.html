@@ -176,6 +176,11 @@ input,select{box-sizing:border-box}
 <div id="recList"></div>
 <button class="ghost" id="recNew" style="width:100%;margin-top:6px">+ Wiederkehrenden Eintrag anlegen</button>
 </div>
+<div class="card"><h2>Schulden</h2>
+<div class="k" style="margin-bottom:8px">Geld, das du verliehen hast oder dir geliehen wurde. Du siehst, wie viel noch offen ist.</div>
+<div id="debtSum"></div><div id="debtList"></div>
+<button class="ghost" id="debtNew" style="width:100%;margin-top:6px">+ Schuld eintragen</button>
+</div>
 <div class="card"><button class="ghost" id="bhd" style="width:100%;text-align:left">Bestand &amp; Konten ▾</button>
 <div id="bbody" style="display:none;margin-top:12px">
 <h2>Aktueller Stand</h2>
@@ -204,6 +209,7 @@ input,select{box-sizing:border-box}
 <script>
 var DEF_CATS=[{id:"fix",name:"Fixe Kosten",type:"out",col:"#5b8def"},{id:"tanken",name:"Tanken",type:"out",col:"#f2a541"},{id:"aussen",name:"Essen draußen",type:"out",col:"#e66a6a"},{id:"zuhause",name:"Essen zuhause",type:"out",col:"#4fb286"},{id:"spass",name:"Spaß",type:"out",col:"#a77bdb"},{id:"minijob",name:"Minijob",type:"in",col:"#4fb286"},{id:"liefern",name:"Liefern",type:"in",col:"#f2a541"},{id:"sonstige",name:"Sonstige",type:"in",col:"#5b8def"}];
 var DEF_ACCS=[{id:"umlauf",name:"Bargeld Umlauf",grp:"av",col:"#5b8def",sub:""},{id:"umschlag",name:"Briefumschlag",grp:"sv",col:"#4fb286",sub:"Bargeld zurückgelegt"},{id:"portemonnaie",name:"Portemonnaie",grp:"sv",col:"#4fb286",sub:"Bargeld zurückgelegt"},{id:"giro",name:"Girokonto",grp:"av",col:"#f2a541",sub:""},{id:"tages",name:"Tagesgeldkonto",grp:"sv",col:"#a77bdb",sub:""}];
+var SYSC=[{id:"sd_out_lent",name:"Verliehen",type:"out",col:"#e66a6a"},{id:"sd_in_back",name:"Rückzahlung erhalten",type:"in",col:"#4fb286"},{id:"sd_in_borrow",name:"Geliehen",type:"in",col:"#f2a541"},{id:"sd_out_back",name:"Rückzahlung geleistet",type:"out",col:"#a77bdb"}];
 var PAL=["#5b8def","#4fb286","#f2a541","#e66a6a","#a77bdb","#2bb3c0","#e07bb5","#8a9bb0","#c9a227","#4a73f0"];
 var OUT=[],INC=[],ACC=[],NAME={},COL={},ISINC={},ANAME={},AARCH={},CARCH={};
 var S={entries:[],spar:0};
@@ -221,6 +227,7 @@ function normalizeS(o){
   if(!c.accs.length)c.accs=cp(DEF_ACCS);if(!c.cats.length)c.cats=cp(DEF_CATS);
   c.accs.forEach(function(a,i){if(a.grp!=="sv")a.grp="av";if(typeof a.col!=="string")a.col=PAL[i%PAL.length];if(typeof a.sub!=="string")a.sub="";a.arch=!!a.arch});
   c.cats.forEach(function(a,i){if(a.type!=="in")a.type="out";if(typeof a.col!=="string")a.col=PAL[i%PAL.length];a.arch=!!a.arch});
+  SYSC.forEach(function(x){if(!c.cats.some(function(y){return y.id===x.id}))c.cats.push({id:x.id,name:x.name,type:x.type,col:x.col,arch:true})});
   o.entries=Array.isArray(o.entries)?o.entries:[];o.tr=Array.isArray(o.tr)?o.tr:[];o.spar=Number(o.spar)||0;
   o.entries.forEach(function(e){if(e.cat==="einnahmen")e.cat="sonstige";if(e.acc==="zurueck")e.acc="umschlag"});
   o.tr.forEach(function(t){if(t.from==="zurueck")t.from="umschlag";if(t.to==="zurueck")t.to="umschlag"});
@@ -234,6 +241,8 @@ function normalizeS(o){
   o.adj.forEach(function(a){if(!ids[a.acc])a.acc=first});
   o.rec=Array.isArray(o.rec)?o.rec.filter(function(r){return r&&typeof r.amt==="number"&&typeof r.next==="string"&&cids[r.cat]&&ids[r.acc]}):[];
   o.rec.forEach(function(r){if(r.freq!=="week")r.freq="month";r.day=r.day||+r.next.slice(8,10)});
+  o.debts=Array.isArray(o.debts)?o.debts.filter(function(d){return d&&typeof d.id==="string"&&typeof d.who==="string"&&(d.dir==="lent"||d.dir==="owed")&&typeof d.amt==="number"&&typeof d.date==="string"}):[];
+  o.debts.forEach(function(d){d.forgiven=!!d.forgiven;d.note=d.note||""});
   if(typeof o.lastBackup!=="string")o.lastBackup=null;if(typeof o.bkSnooze!=="string")o.bkSnooze=null;
   return o}
 function applyCfg(){
@@ -328,7 +337,7 @@ function render(){
     if(!u.sub)return arow(esc(u.name),u.v,0,u.col);
     var open=!!subOpen[u.key];
     return'<div class="li subRow" data-k="'+esc(u.key)+'" style="cursor:pointer"><i class="dt" style="background:'+u.col+'"></i><div class="m">'+esc(u.name)+' <span style="color:var(--mut);font-size:14px;margin-left:4px">'+(open?"▴":"▾")+'</span></div><b class="'+(u.v<0?"bad":"")+'">'+eur(u.v)+'</b></div>'+(open?u.mem.map(function(a){return arow(esc(a.name),bal[a.id],1)}).join(""):"")
-  }).join("")+'<div class="li"><div class="m"><b>Gesamt</b></div><b>'+eur(tot)+'</b></div>';
+  }).join("")+'<div class="li"><div class="m"><b>Gesamt</b></div><b>'+eur(tot)+'</b></div>'+debtRows(tot);
   var mc={};es.forEach(function(e){mc[e.cat]=(mc[e.cat]||0)+e.amt});
   function rows(l){return l.filter(function(c){return !CARCH[c[0]]||mc[c[0]]}).map(function(c){return'<div class="li"><i class="dt" style="background:'+c[2]+'"></i><div class="m">'+c[1]+'</div><b>'+eur(mc[c[0]]||0)+'</b></div>'}).join("")}
   $("cats").innerHTML='<div class="k">Einnahmen</div>'+rows(INC)+'<div class="k" style="margin-top:12px">Ausgaben</div>'+rows(OUT);
@@ -336,6 +345,7 @@ function render(){
   $("sRest").textContent=eur(rest);$("sRest").className="v "+(rest>=0?"ok":"bad");
   renderHist();
   if(typeof renderBk==="function")renderBk();
+  if(typeof renderDebts==="function")renderDebts();
 }
 
 var subOpen={};
@@ -415,7 +425,7 @@ function renderHist(){
   items.slice(0,histMax).forEach(function(it){
     if(it.date!==last){last=it.date;h+='<div class="k" style="margin:12px 0 2px">'+dlabel(it.date)+'</div>'}
     var o=it.o,main,sub,amt;
-    if(it.k==="e"){var inn=ISINC[o.cat];main=NAME[o.cat];sub=ANAME[o.acc]+(o.rid?" · wiederkehrend":"")+(o.note?" · "+esc(o.note):"");amt='<b class="'+(inn?"ok":"")+'">'+(inn?"+":"−")+eur(o.amt)+'</b>'}
+    if(it.k==="e"){var inn=ISINC[o.cat];main=NAME[o.cat];sub=ANAME[o.acc]+(o.rid?" · wiederkehrend":"")+(o.did?" · Schulden":"")+(o.note?" · "+esc(o.note):"");amt='<b class="'+(inn?"ok":"")+'">'+(inn?"+":"−")+eur(o.amt)+'</b>'}
     else if(it.k==="a"){main="Bestand aktualisiert";sub=ANAME[o.acc]+(o.note?" · "+esc(o.note):"");amt='<b class="'+(o.amt>0?"ok":"")+'">'+(o.amt>0?"+":"−")+eur(Math.abs(o.amt))+'</b>'}
     else{main="Umbuchung";sub=ANAME[o.from]+" → "+ANAME[o.to]+(o.note?" · "+esc(o.note):"");amt='<b>'+eur(o.amt)+'</b>'}
     h+='<div class="sw" data-k="'+it.k+'" data-id="'+it.id+'"><div class="swd">Löschen</div><div class="swi"><div class="m">'+main+'<small>'+sub+'</small></div>'+amt+'</div></div>';
@@ -744,6 +754,59 @@ $("bkShare").onclick=function(){
   var undo=function(){S.lastBackup=prev;S.bkSnooze=prevSn};
   if(navigator.share){navigator.share({title:"FinanceOS Sicherung",text:t}).then(function(){save();renderBk();bkSay("Geteilt. Speichere den Text zum Beispiel in einer Notiz.")},function(){undo();bkSay("Teilen abgebrochen.")})}
   else{undo();bkSay("Teilen geht hier nicht. Nimm bitte Daten kopieren.")}};
+
+/* ---------- Schulden ---------- */
+function dPaid(d){var n=0;S.entries.forEach(function(e){if(e.did===d.id&&(e.cat==="sd_in_back"||e.cat==="sd_out_back"))n+=e.amt});return Math.round(n*100)/100}
+function dRest(d){return d.forgiven?0:Math.max(0,Math.round((d.amt-dPaid(d))*100)/100)}
+function debtInfo(){var l=0,o=0;S.debts.forEach(function(d){var r=dRest(d);if(d.dir==="lent")l+=r;else o+=r});return{lent:Math.round(l*100)/100,owed:Math.round(o*100)/100}}
+function debtRows(tot){var i=debtInfo();if(!i.lent&&!i.owed)return"";
+  var r=function(a,b,c){return'<div class="li"><div class="m">'+a+'</div><b class="'+(c||"")+'">'+b+'</b></div>'};
+  return(i.lent?r("Noch verliehen (bekomme ich)","+"+eur(i.lent)):"")+(i.owed?r("Schulden (muss ich zurückzahlen)","−"+eur(i.owed),"bad"):"")+
+   '<div class="li" style="border-top:2px solid var(--bd)"><div class="m"><b>Gesamt mit Schulden</b><small>Konten + Verliehenes − eigene Schulden</small></div><b>'+eur(tot+i.lent-i.owed)+'</b></div>'}
+function renderDebts(){
+  var i=debtInfo();
+  $("debtSum").innerHTML=(i.lent||i.owed)?'<div class="grid" style="margin-bottom:10px"><div><div class="k">Noch verliehen</div><div class="v ok">'+eur(i.lent)+'</div></div><div><div class="k">Meine Schulden</div><div class="v '+(i.owed?"bad":"")+'">'+eur(i.owed)+'</div></div></div>':"";
+  var l=S.debts.slice().sort(function(a,b){var ao=dRest(a)>0?0:1,bo=dRest(b)>0?0:1;return ao-bo||b.date.localeCompare(a.date)});
+  $("debtList").innerHTML=l.length?l.map(function(d){var r=dRest(d),done=r===0;
+    return'<div class="li debtRow" data-id="'+d.id+'" style="cursor:pointer;'+(done?"opacity:.55":"")+'"><div class="m">'+esc(d.who)+'<small>'+(d.dir==="lent"?"Ich habe verliehen":"Ich habe geliehen")+" · "+dm(d.date)+d.date.slice(0,4)+(done?(d.forgiven?" · erlassen":" · zurückgezahlt"):" · von "+eur(d.amt))+'</small></div><b class="'+(d.dir==="owed"&&!done?"bad":(d.dir==="lent"&&!done?"ok":""))+'">'+(done?"erledigt":(d.dir==="lent"?"+":"−")+eur(r))+'</b></div>'}).join(""):'<div class="empty">Noch keine Schulden eingetragen.</div>'}
+function addDebtEntry(d,cat,acc,amt,date){S.entries.push({id:Date.now()+Math.floor(Math.random()*1000),date:date,cat:cat,acc:acc,amt:amt,note:d.who,did:d.id})}
+function openNewDebt(){
+  mCtx={k:"d",dir:"lent",hist:false};
+  var h='<h2>Schuld eintragen</h2><div class="seg"><button id="m_dl">Ich habe verliehen</button><button id="m_do">Ich habe geliehen</button></div><input id="m_who" placeholder="Wer? (Name)" maxlength="40"><div class="row"><input id="m_amt" inputmode="decimal" placeholder="Betrag in €"><input id="m_date" type="date"></div>';
+  h+='<label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;cursor:pointer"><input type="checkbox" id="m_hist" style="width:22px;height:22px;flex:none;margin:0"><span style="font-size:14px">Schon länger her, nicht aufs Konto buchen. Dein Kontostand bleibt unverändert.</span></label>';
+  h+='<div id="m_accw"><div class="k">Von welchem Konto?</div><select id="m_acc">'+optsHtml(accList(),$("acc").value)+'</select></div><input id="m_note" placeholder="Vermerk (optional)">';
+  h+='<div class="row"><button id="m_save">Speichern</button><button class="ghost" id="m_cancel">Abbrechen</button></div>';
+  $("msheet").innerHTML=h;$("m_date").value=today;
+  var sd=function(){$("m_dl").className=mCtx.dir==="lent"?"on":"";$("m_do").className=mCtx.dir==="owed"?"on":"";$("m_accw").firstChild.textContent=mCtx.dir==="lent"?"Von welchem Konto kam das Geld?":"Auf welches Konto kam das Geld?"};sd();
+  $("m_dl").onclick=function(){mCtx.dir="lent";sd()};$("m_do").onclick=function(){mCtx.dir="owed";sd()};
+  $("m_hist").onchange=function(){$("m_accw").style.display=this.checked?"none":""};
+  $("m_save").onclick=function(){var who=$("m_who").value.trim(),v=num($("m_amt").value),dt=$("m_date").value,bad=[];
+    if(!who)bad.push("m_who");if(!(v>0))bad.push("m_amt");if(!dt)bad.push("m_date");if(bad.length){flash(bad);return}
+    var d={id:nid(),who:who,dir:mCtx.dir,amt:v,date:dt,note:$("m_note").value.trim(),forgiven:false};S.debts.push(d);
+    var hist=$("m_hist").checked;if(!hist)addDebtEntry(d,d.dir==="lent"?"sd_out_lent":"sd_in_borrow",$("m_acc").value,v,dt);
+    save();closeM();render();toast((d.dir==="lent"?"Verliehen an ":"Geliehen von ")+who+": "+eur(v)+(hist?" (ohne Kontobuchung)":""))};
+  $("m_cancel").onclick=closeM;$("modal").className="on"}
+var delArm=false;
+function openDebt(id){
+  var d=S.debts.filter(function(x){return x.id===id})[0];if(!d)return;delArm=false;mCtx={k:"d2",id:id};
+  var r=dRest(d),pays=S.entries.filter(function(e){return e.did===id&&(e.cat==="sd_in_back"||e.cat==="sd_out_back")}).sort(function(a,b){return a.date.localeCompare(b.date)});
+  var h='<h2>'+esc(d.who)+'</h2><div class="k" style="margin-bottom:6px">'+(d.dir==="lent"?"Ich habe verliehen":"Ich habe geliehen")+" am "+dm(d.date)+d.date.slice(0,4)+(d.note?" · "+esc(d.note):"")+'</div>';
+  h+='<div class="grid" style="margin-bottom:8px"><div><div class="k">Ursprünglich</div><div class="v">'+eur(d.amt)+'</div></div><div><div class="k">Noch offen</div><div class="v '+(r>0?(d.dir==="lent"?"ok":"bad"):"")+'">'+(d.forgiven?"erlassen":eur(r))+'</div></div></div>';
+  if(pays.length)h+='<div class="k">Rückzahlungen</div>'+pays.map(function(e){return'<div class="li"><div class="m">'+dm(e.date)+e.date.slice(0,4)+'<small>'+esc(ANAME[e.acc])+'</small></div><b>'+eur(e.amt)+'</b></div>'}).join("");
+  if(r>0){h+='<div class="k" style="margin-top:12px">'+(d.dir==="lent"?"Rückzahlung erhalten":"Rückzahlung geleistet")+'</div><div class="row"><input id="m_amt" inputmode="decimal" placeholder="Betrag (offen: '+String(r).replace(".",",")+')"><input id="m_date" type="date"></div><select id="m_acc">'+optsHtml(accList(),$("acc").value)+'</select><button id="m_pay" style="width:100%">Rückzahlung buchen</button>'}
+  h+='<div class="row" style="margin-top:10px"><button class="ghost" id="m_forg">'+(d.forgiven?"Wieder öffnen":"Als erledigt markieren")+'</button><button class="ghost" id="m_cancel">Schließen</button></div><button id="m_del" style="width:100%;margin-top:8px;background:var(--bad)">Löschen</button>';
+  $("msheet").innerHTML=h;
+  if(r>0){$("m_date").value=today;$("m_pay").onclick=function(){var v=num($("m_amt").value),dt=$("m_date").value,bad=[];
+    if(!(v>0))bad.push("m_amt");if(!dt)bad.push("m_date");if(bad.length){flash(bad);return}
+    if(v>r+0.004){flash(["m_amt"]);toast("Das ist mehr als offen ("+eur(r)+")");return}
+    addDebtEntry(d,d.dir==="lent"?"sd_in_back":"sd_out_back",$("m_acc").value,v,dt);save();render();
+    var rest=dRest(d);toast("Rückzahlung "+eur(v)+" von "+d.who+" gebucht"+(rest>0?", noch "+eur(rest)+" offen":", alles zurückgezahlt"));openDebt(id)}}
+  $("m_forg").onclick=function(){d.forgiven=!d.forgiven;save();closeM();render();toast(d.forgiven?"Als erledigt markiert: "+d.who:"Wieder geöffnet: "+d.who)};
+  $("m_del").onclick=function(){if(!delArm){delArm=true;this.textContent="Wirklich löschen? Die Buchungen dazu auch. Nochmal tippen";return}
+    S.entries=S.entries.filter(function(e){return e.did!==id});S.debts=S.debts.filter(function(x){return x.id!==id});save();closeM();render();toast("Schuld gelöscht: "+d.who)};
+  $("m_cancel").onclick=closeM;$("modal").className="on"}
+$("debtNew").onclick=openNewDebt;
+$("debtList").onclick=function(ev){var r=ev.target.closest(".debtRow");if(r)openDebt(r.dataset.id)};
 buildAll(true);runRec();render();renderBk();
 document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;var t=iso(new Date());if(t!==today){today=t;if(!$("date").value||$("date").value<today){}}runRec();render()});
 </script>
